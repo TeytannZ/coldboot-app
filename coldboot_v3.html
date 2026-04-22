@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COLD BOOT</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg0:#08080a;--bg1:#101012;--bg2:#17171a;--bg3:#1f1f23;--bg4:#28282e;--bg5:#323238;
+  --b:rgba(255,255,255,0.06);--bh:rgba(255,255,255,0.11);--ba:rgba(74,222,128,0.22);
+  --t0:#f0f0f2;--t1:#9d9da8;--t2:#6b6b78;--t3:#46464f;
+  --green:#4ade80;--green-d:rgba(74,222,128,0.1);--green-dk:#15803d;
+  --amber:#fbbf24;--amber-d:rgba(251,191,36,0.1);
+  --blue:#60a5fa;--blue-d:rgba(96,165,250,0.1);
+  --purple:#a78bfa;--purple-d:rgba(167,139,250,0.1);
+  --red:#f87171;--red-d:rgba(248,113,113,0.1);
+  --pink:#f472b6;--pink-d:rgba(244,114,182,0.1);
+  --cyan:#22d3ee;--cyan-d:rgba(34,211,238,0.1);
+  --r2:4px;--r3:8px;--r4:12px;--r5:16px;--r6:20px;
+  --fn:'Space Grotesk',sans-serif;--fm:'JetBrains Mono',monospace;--fa:'Tajawal',sans-serif;
+  --ease:0.16s cubic-bezier(0.4,0,0.2,1);
+}
+[data-theme="light"]{
+  --bg0:#f0f0f3;--bg1:#fafafa;--bg2:#f0f0f3;--bg3:#e4e4ea;--bg4:#d4d4dc;--bg5:#c4c4ce;
+  --b:rgba(0,0,0,0.06);--bh:rgba(0,0,0,0.11);--ba:rgba(21,128,61,0.22);
+  --t0:#111114;--t1:#4a4a56;--t2:#6b6b78;--t3:#9d9da8;
+  --green:#15803d;--green-d:rgba(21,128,61,0.1);--green-dk:#14532d;
+  --amber:#b45309;--amber-d:rgba(180,83,9,0.1);
+  --blue:#1d4ed8;--blue-d:rgba(29,78,216,0.1);
+  --purple:#6d28d9;--purple-d:rgba(109,40,217,0.1);
+  --red:#b91c1c;--red-d:rgba(185,28,28,0.1);
+  --pink:#be185d;--pink-d:rgba(190,24,93,0.1);
+  --cyan:#0e7490;--cyan-d:rgba(14,116,144,0.1);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg0);color:var(--t0);font-family:var(--fn);font-size:14px;line-height:1.5;overflow-x:hidden}
+[data-rtl="1"] body,[data-rtl="1"] *{font-family:var(--fa)}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:99px}
+button{cursor:pointer;font-family:var(--fn)}
+input,select,textarea{font-family:var(--fn);color:var(--t0)}
+
+/* ── SETUP ─────────────────────────────────────────────── */
+.setup{position:fixed;inset:0;background:var(--bg0);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px}
+.setup-card{background:var(--bg1);border:0.5px solid var(--b);border-radius:var(--r6);padding:40px;width:100%;max-width:400px}
+.setup-logo{font-size:22px;font-weight:700;letter-spacing:3px;display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 16px var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(0.75);opacity:0.5}}
+.setup-sub{font-size:13px;color:var(--t2);margin-bottom:30px}
+.fl{display:flex;flex-direction:column;gap:16px}
+.fl label{font-size:11px;font-weight:600;color:var(--t2);letter-spacing:.8px;text-transform:uppercase;margin-bottom:5px;display:block}
+.fi{width:100%;background:var(--bg2);border:0.5px solid var(--b);border-radius:var(--r3);padding:11px 13px;font-size:13px;outline:none;transition:var(--ease);color:var(--t0)}
+.fi:focus{border-color:var(--ba);box-shadow:0 0 0 3px var(--green-d)}
+.setup-go{width:100%;background:var(--green);color:#000;font-size:13px;font-weight:700;padding:13px;border:none;border-radius:var(--r3);letter-spacing:.8px;transition:var(--ease);margin-top:8px}
+.setup-go:hover{opacity:.88}
+
+/* ── SHELL ─────────────────────────────────────────────── */
+.app{display:none;flex-direction:column;min-height:100vh;max-width:920px;margin:0 auto;padding:0 16px 60px}
+
+/* ── TOPBAR ────────────────────────────────────────────── */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 0 14px;border-bottom:0.5px solid var(--b);margin-bottom:16px;gap:8px;flex-wrap:wrap}
+.logo{font-size:16px;font-weight:700;letter-spacing:3px;display:flex;align-items:center;gap:8px}
+.tbr{display:flex;align-items:center;gap:5px}
+.ib{height:30px;padding:0 10px;border-radius:var(--r2);border:0.5px solid var(--b);background:var(--bg2);color:var(--t1);font-size:12px;font-weight:500;transition:var(--ease);display:flex;align-items:center;gap:4px;white-space:nowrap}
+.ib:hover{background:var(--bg3);color:var(--t0);border-color:var(--bh)}
+.date-chip{font-size:11px;color:var(--t2);font-family:var(--fm);background:var(--bg2);padding:5px 10px;border-radius:var(--r2);border:0.5px solid var(--b)}
+
+/* ── STATS ROW ─────────────────────────────────────────── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+.sc{background:var(--bg1);border:0.5px solid var(--b);border-radius:var(--r4);padding:12px 14px;transition:var(--ease)}
+.sc:hover{border-color:var(--bh)}
+.sc-label{font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px}
+.sc-val{font-size:22px;font-weight:700;font-family:var(--fm);line-height:1;color:var(--t0)}
+.sc-val.g{color:var(--green)}.sc-val.a{color:var(--amber)}.sc-val.b{color:var(--blue)}
+.sc-hint{font-size:10px;color:var(--t3);margin-top:3px;font-family:var(--fm)}
+
+/* ── PROGRESS BAR ──────────────────────────────────────── */
+.prog{margin-bottom:14px}
+.prog-top{display:flex;justify-content:space-between;margin-bottom:5px;font-size:11px;font-family:var(--fm);color:var(--t2)}
+.prog-track{height:3px;background:var(--bg3);border-radius:99px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--green-dk),var(--green));border-radius:99px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+
+/* ── BOTTOM NAV ────────────────────────────────────────── */
+.bnav{position:fixed;bottom:0;left:0;right:0;background:var(--bg1);border-top:0.5px solid var(--b);display:flex;z-index:100;max-width:920px;margin:0 auto}
+.bnt{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border:none;background:none;color:var(--t2);font-size:10px;font-weight:500;transition:var(--ease);font-family:var(--fn)}
+.bnt:hover{color:var(--t1)}
+.bnt.active{color:var(--green)}
+.bnt-ico{font-size:18px;line-height:1}
+
+/* ── SECTION HEADER ────────────────────────────────────── */
+.sh{display:flex;align-items:center;gap:8px;margin:18px 0 8px}
+.sh-line{flex:1;height:.5px;background:var(--b)}
+.sh-txt{font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:1px;white-space:nowrap}
+.sh-action{font-size:11px;color:var(--green);font-weight:600;background:none;border:none;padding:0;font-family:var(--fn)}
+
+/* ── TASK ROW ──────────────────────────────────────────── */
+.tlist{display:flex;flex-direction:column;gap:3px}
+.tr{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg1);border:0.5px solid var(--b);border-radius:var(--r3);transition:var(--ease);position:relative;overflow:hidden}
+.tr:hover{background:var(--bg2);border-color:var(--bh)}
+.tr.clickable{cursor:pointer}
+.tr.done{opacity:.45}
+.tr.done .tn{text-decoration:line-through;color:var(--t2)}
+.tr.paused{opacity:.3;border-style:dashed}
+.chk{width:17px;height:17px;border-radius:50%;border:1.5px solid var(--bg5);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:var(--ease)}
+.tr.done .chk{background:var(--green);border-color:var(--green)}
+.ci{opacity:0;font-size:9px;color:#000;font-weight:800;transition:var(--ease)}
+.tr.done .ci{opacity:1}
+.tb{flex:1;min-width:0}
+.tn{font-size:13px;font-weight:500;color:var(--t0)}
+.tt{font-size:10px;color:var(--t3);margin-top:1px;font-family:var(--fm)}
+.badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px;text-transform:uppercase;letter-spacing:.4px;flex-shrink:0}
+.bonus-chip{font-size:10px;font-family:var(--fm);color:var(--amber);background:var(--amber-d);padding:2px 7px;border-radius:99px;flex-shrink:0}
+.count-chip{font-size:11px;font-family:var(--fm);color:var(--t1);background:var(--bg3);padding:3px 8px;border-radius:99px;flex-shrink:0;border:0.5px solid var(--b)}
+.count-chip.met{color:var(--green);background:var(--green-d)}
+
+/* ── QURAN STEPPER MODAL ───────────────────────────────── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:400;display:none;align-items:flex-end;justify-content:center;padding:0}
+.modal-bg.open{display:flex}
+.modal-sheet{background:var(--bg1);border-radius:var(--r6) var(--r6) 0 0;border:0.5px solid var(--b);padding:28px 24px 36px;width:100%;max-width:480px}
+.modal-handle{width:36px;height:3px;background:var(--bg5);border-radius:99px;margin:0 auto 24px}
+.modal-title{font-size:16px;font-weight:600;color:var(--t0);margin-bottom:6px;text-align:center}
+.modal-sub{font-size:12px;color:var(--t2);text-align:center;margin-bottom:24px}
+.stepper{display:flex;align-items:center;justify-content:center;gap:20px;margin-bottom:20px}
+.step-btn{width:48px;height:48px;border-radius:50%;border:0.5px solid var(--b);background:var(--bg2);color:var(--t0);font-size:22px;font-weight:300;transition:var(--ease);display:flex;align-items:center;justify-content:center}
+.step-btn:hover{background:var(--bg3);border-color:var(--bh)}
+.step-num{font-size:48px;font-weight:700;font-family:var(--fm);color:var(--green);min-width:80px;text-align:center;cursor:pointer;line-height:1}
+.quick-chips{display:flex;gap:8px;justify-content:center;margin-bottom:24px;flex-wrap:wrap}
+.qchip{padding:7px 16px;border-radius:99px;border:0.5px solid var(--b);background:var(--bg2);color:var(--t1);font-size:13px;font-family:var(--fm);font-weight:500;transition:var(--ease)}
+.qchip:hover{background:var(--green-d);border-color:var(--ba);color:var(--green)}
+.qchip.sel{background:var(--green-d);border-color:var(--ba);color:var(--green);font-weight:700}
+.modal-confirm{width:100%;background:var(--green);color:#000;font-size:14px;font-weight:700;padding:14px;border:none;border-radius:var(--r3);letter-spacing:.5px;transition:var(--ease)}
+.modal-confirm:hover{opacity:.88}
+.modal-cancel{width:100%;background:none;color:var(--t2);font-size:13px;padding:10px;border:none;margin-top:8px;transition:var(--ease)}
+.modal-cancel:hover{color:var(--t0)}
+
+/* ── CUSTOM TASK MODAL ─────────────────────────────────── */
+.full-modal{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:450;display:none;align-items:center;justify-content:center;padding:16px}
+.full-modal.open{display:flex}
+.fm-card{background:var(--bg1);border:0.5px solid var(--b);border-radius:var(--r5);padding:28px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto}
+.fm-title{font-size:16px;font-weight:600;color:var(--t0);margin-bottom:20px}
+.fm-row{margin-bottom:14px}
+.fm-label{font-size:11px;font-weight:600;color:var(--t2);letter-spacing:.7px;text-transform:uppercase;margin-bottom:6px;display:block}
+.fm-input{width:100%;background:var(--bg2);border:0.5px solid var(--b);border-radius:var(--r3);padding:10px 12px;font-size:13px;outline:none;transition:var(--ease);color:var(--t0)}
+.fm-input:focus{border-color:var(--ba);box-shadow:0 0 0 3px var(--green-d)}
+.fm-select{width:100%;background:var(--bg2);border:0.5px solid var(--b);border-radius:var(--r3);padding:10px 12px;font-size:13px;outline:none;color:var(--t0);appearance:none}
+.color-pick{display:flex;gap:8px;flex-wrap:wrap}
+.cp-dot{width:28px;height:28px;border-radius:50%;cursor:pointer;transition:var(--ease);border:2px solid transparent}
+.cp-dot.sel{border-color:var(--t0);transform:scale(1.15)}
+.fm-btns{display:flex;gap:8px;margin-top:20px}
+.fm-save{flex:1;background:var(--green);color:#000;font-size:13px;font-weight:700;padding:11px;border:none;border-radius:var(--r3)}
+.fm-cancel{flex:1;background:var(--bg2);color:var(--t1);font-size:13px;padding:11px;border:0.5px solid var(--b);border-radius:var(--r3)}
+
+/* ── CONFIRM MODAL ─────────────────────────────────────── */
+.conf-modal{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:500;display:none;align-items:center;justify-content:center;padding:20px}
+.conf-modal.open{display:flex}
+.conf-card{background:var(--bg1);border:0.5px solid var(--b);border-radius:var(--r5);padding:28px;width:100%;max-width:360px}
+.conf-title{font-size:16px;font-weight:600;color:var(--t0);margin-bottom:8px}
+.conf-sub{font-size:13px;color:var(--t2);margin-bottom:24px;line-height:1.6}
+.conf-btns{display:flex;gap:8px;justify-content:flex-end}
+.conf-cancel{padding:9px 18px;border-radius:var(--r3);border:0.5px solid var(--b);background:none;color:var(--t1);font-size:13px}
+.conf-cancel:hover{background:var(--bg3)}
+.conf-ok{padding:9px 18px;border-radius:var(--r3);border:none;background:var(--red);color:#fff;font-size:13px;font-weight:600}
+.conf-ok:hover{opacity:.85}
+
+/* ── WEEKLY CARD ───────────────────────────────────────── */
+.wcard{background:var(--bg1);border:0.5px solid var(--b);border-radius:var(--r4);margin-bottom:8px;overflow:hidden}
+.wcard-head{display:flex;align-items:center;justify-content:space-between;padding:13px 14px 10px}
+.wcard-title{font-size:13px;font-weight:600;color:var(--t0)}
+.wcard-sub{font-size:10px;color:var(--t3);font-family:var(--fm);margin-top:2px}
+.wcard-count{font-size:12px;font-family:var(--fm);color:var(--t2)}
+.wcard-count.met{color:var(--green);font-weight:600}
+.wcard-count.bonus{color:var(--amber)}
+.wdays{display:flex;gap:5px;padding:0 14px 13px;flex-wrap:wrap}
+.wday{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.wday-name{font-size:9px;color:var(--t3);text-transform:uppercase;font-family:var(--fm)}
+.wday-cell{width:30px;height:30px;border-radius:var(--r2);border:0.5px solid var(--b);background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:11px;transition:var(--ease);color:var(--t3)}
+.wday-cell:hover{border-color:var(--ba);background:var(--green-d)}
+.wday-cell.done{background:var(--green);border-color:var(--green);color:#000;font-weight:800}
+.wday-cell.today{border-color:var(--green);color:var(--green)}
+.wday-cell.today.done{color:#000}
+.wday-cell.bonus-day{background:var(--amber-d);border-color:rgba(251,191,36,.4);color:var(--amber)}
+.wcard-note{padding:0 14px 11px;font-size:10px;color:var(--t3);font-family:var(--fm);border-top:.5px solid var(--b);padding-top:9px;margin-top:-2px}
+
+/* ── CALENDAR ──────────────────────────────────────────── */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-month{font-size:15px;font-weight:600;color:var(--t0)}
+.cal-arrows{display:flex;gap:5px}
+.cal-arrow{width:28px;height:28px;border-radius:var(--r2);border:0.5px solid var(--b);background:var(--bg2);color:var(--t1);font-size:14px;display:flex;align-items:center;justify-content:center;transition:var(--ease)}
+.cal-arrow:hover{background:var(--bg3);color:var(--t0)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:14px}
+.cal-dname{font-size:9px;color:var(--t3);text-align:center;padding:3px 0;text-transform:uppercase;font-family:var(--fm)}
+.cal-day{aspect-ratio:1;border-radius:var(--r2);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;border:0.5px solid transparent;font-size:12px;color:var(--t1);position:relative;transition:var(--ease)}
+.cal-day:hover:not(.empty):not(.future){background:var(--bg3);border-color:var(--bh)}
+.cal-day.empty{pointer-events:none}
+.cal-day.today{border-color:var(--ba);color:var(--green);font-weight:700}
+.cal-day.sel{background:var(--green-d);border-color:var(--ba)}
+.cal-day.future{opacity:.25;pointer-events:none}
+.cal-dot{width:4px;height:4px;border-radius:50%;margin-top:2px}
+.day-detail{background:var(--bg1);border:0.5px solid var(--b);border-radius:var(--r4);padding:14px}
+.day-detail-title{font-size:12px;font-weight:600;color:var(--t0);margin-bottom:10px;font-family:var(--fm)}
+
+/* ── PROGRESS / STATS ──────────────────────────────────── */
+.progress-card{background:var(--bg1);border:0.5px solid var(--b);border-radius:var(--r4);padding:18px;margin-bottom:10px}
+.pc-title{font-size:13px;font-weight:600;color:var(--t0);margin-bottom:14px}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.bar-label{font-size:11px;color:var(--t1);width:80px;flex-shrink:0;font-family:var(--fm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{flex:1;height:8px;background:var(--bg3);border-radius:99px;overflow:hidden;position:relative}
+.bar-fill{height:100%;border-radius:99px;transition:width .5s ease}
+.bar-fill.target{background:var(--green)}
+.bar-fill.bonus{background:var(--amber)}
+.bar-val{font-size:11px;font-family:var(--fm);color:var(--t2);width:36px;text-align:right;flex-shrink:0}
+.heatmap-wrap{overflow-x:auto;padding-bottom:8px}
+.hm-grid{display:flex;gap:2px;min-width:max-content}
+.hm-col{display:flex;flex-direction:column;gap:2px}
+.hm-cell{width:11px;height:11px;border-radius:2px;transition:var(--ease);cursor:pointer}
+.hm-cell:hover{opacity:.7}
+.hm-legend{display:flex;gap:8px;align-items:center;font-size:10px;color:var(--t3);margin-top:8px;font-family:var(--fm)}
+.hm-sq{width:11px;height:11px;border-radius:2px;flex-shrink:0}
+.month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mo-cell{aspect-ratio:1;border-radius:var(--r2);display:flex;align-items:center;justify-content:center;font-size:10px;font-family:var(--fm);cursor:pointer;transition:var(--ease)}
+.mo-cell:hover{opacity:.8}
+
+/* ── SETTINGS ──────────────────────────────────────────── */
+.s-section{background:var(--bg1);border:0.5px solid var(--b);border-radius:var(--r4);margin-bottom:10px;overflow:hidden}
+.s-row{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:.5px solid var(--b);gap:12px}
+.s-row:last-child{border-bottom:none}
+.s-label{font-size:13px;font-weight:500;color:var(--t0)}
+.s-sub{font-size:11px;color:var(--t2);margin-top:2px}
+.s-btn{font-size:12px;font-weight:600;padding:6px 13px;border-radius:var(--r2);font-family:var(--fn);transition:var(--ease);flex-shrink:0}
+.s-green{background:var(--green-d);color:var(--green);border:0.5px solid var(--ba)}
+.s-green:hover{background:var(--green);color:#000}
+.s-red{background:var(--red-d);color:var(--red);border:0.5px solid rgba(248,113,113,.25)}
+.s-red:hover{background:var(--red);color:#fff}
+.toggle{width:38px;height:22px;border-radius:99px;background:var(--bg4);border:none;position:relative;transition:var(--ease);flex-shrink:0;cursor:pointer}
+.toggle.on{background:var(--green)}
+.toggle::after{content:'';position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;left:3px;transition:var(--ease)}
+.toggle.on::after{left:19px}
+
+/* ── NOTIF TOAST ───────────────────────────────────────── */
+.toast{position:fixed;top:14px;right:14px;background:var(--bg2);border:0.5px solid var(--ba);border-radius:var(--r3);padding:11px 14px;font-size:13px;color:var(--t0);z-index:600;max-width:260px;box-shadow:0 8px 40px rgba(0,0,0,.5);transform:translateX(140%);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+.toast.show{transform:translateX(0)}
+.toast-title{font-size:10px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px}
+
+/* ── MISC ──────────────────────────────────────────────── */
+.empty-hint{font-size:12px;color:var(--t3);text-align:center;padding:24px;font-family:var(--fm)}
+.tag-paused{font-size:9px;font-weight:700;background:var(--bg3);color:var(--t3);padding:2px 7px;border-radius:99px;letter-spacing:.4px;text-transform:uppercase}
+</style>
+</head>
+<body>
+
+<!-- AUDIO -->
+<script>
+let _ac;
+function AC(){if(!_ac)_ac=new(window.AudioContext||window.webkitAudioContext)();return _ac;}
+function tone(freq,dur,vol=0.15,type='sine',slide=null){
+  try{const a=AC(),o=a.createOscillator(),g=a.createGain();
+  o.type=type;o.connect(g);g.connect(a.destination);
+  o.frequency.value=freq;if(slide)o.frequency.exponentialRampToValueAtTime(slide,a.currentTime+dur);
+  g.gain.setValueAtTime(vol,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+dur);
+  o.start();o.stop(a.currentTime+dur);}catch(e){}
+}
+function sndCheck(){tone(440,.05,.1);setTimeout(()=>tone(660,.15,.15),60);}
+function sndUncheck(){tone(330,.12,.08,'sine',220);}
+function sndTab(){tone(520,.06,.06,'sine',580);}
+function sndOpen(){tone(300,.04,.05);setTimeout(()=>tone(480,.08,.06),50);}
+function sndClose(){tone(480,.04,.05);setTimeout(()=>tone(300,.08,.06),50);}
+function sndActivate(){tone(523,.06,.12);setTimeout(()=>tone(659,.06,.12),80);setTimeout(()=>tone(784,.15,.12),160);}
+function sndMilestone(){
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.35,.18),i*100));
+}
+function sndNotif(){tone(880,.04,.08);setTimeout(()=>tone(1100,.2,.06),50);}
+function sndWeekly(){tone(600,.05,.1);setTimeout(()=>tone(800,.1,.1),70);}
+function sndReset(){tone(200,.3,.1,'sawtooth',100);}
+</script>
+
+<!-- SETUP SCREEN -->
+<div class="setup" id="setupEl">
+  <div class="setup-card">
+    <div class="setup-logo"><div class="pulse"></div>COLD BOOT</div>
+    <div class="setup-sub">Initialize your system. Start from zero.</div>
+    <div class="fl">
+      <div>
+        <label>Cold Boot start date</label>
+        <input type="date" class="fi" id="sd">
+      </div>
+      <div>
+        <label>Your name (optional)</label>
+        <input type="text" class="fi" id="sn" placeholder="e.g. Spirito">
+      </div>
+    </div>
+    <button class="setup-go" style="margin-top:20px" onclick="initApp()">INITIALIZE SYSTEM</button>
+  </div>
+</div>
+
+<!-- QURAN STEPPER MODAL -->
+<div class="modal-bg" id="qModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="qModalTitle">How many ayahs today?</div>
+    <div class="modal-sub">Minimum: 7 · Anything more counts as bonus</div>
+    <div class="stepper">
+      <button class="step-btn" onclick="stepQ(-1)">−</button>
+      <div class="step-num" id="stepNum" onclick="manualQInput()">7</div>
+      <button class="step-btn" onclick="stepQ(1)">+</button>
+    </div>
+    <div class="quick-chips" id="qchips"></div>
+    <button class="modal-confirm" onclick="confirmQ()">Confirm</button>
+    <button class="modal-cancel" onclick="closeQModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- CUSTOM TASK MODAL -->
+<div class="full-modal" id="taskModal">
+  <div class="fm-card">
+    <div class="fm-title" id="tmTitle">New Task</div>
+    <div class="fm-row">
+      <label class="fm-label">Task name (English)</label>
+      <input type="text" class="fm-input" id="tm-name-en" placeholder="e.g. Cold shower">
+    </div>
+    <div class="fm-row">
+      <label class="fm-label">Task name (Arabic) — optional</label>
+      <input type="text" class="fm-input" id="tm-name-ar" placeholder="مثال: دش بارد">
+    </div>
+    <div class="fm-row">
+      <label class="fm-label">Frequency type</label>
+      <select class="fm-select fm-input" id="tm-freq" onchange="onFreqChange()">
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly (set target days/week)</option>
+        <option value="monthly">Monthly (set target times/month)</option>
+      </select>
+    </div>
+    <div class="fm-row" id="tm-target-row" style="display:none">
+      <label class="fm-label" id="tm-target-label">Target per week</label>
+      <input type="number" class="fm-input" id="tm-target" placeholder="e.g. 3" min="1" max="31">
+    </div>
+    <div class="fm-row">
+      <label class="fm-label">Preferred time</label>
+      <select class="fm-select fm-input" id="tm-time">
+        <option value="morning">Morning (after Fajr)</option>
+        <option value="afternoon">Afternoon</option>
+        <option value="evening">Evening</option>
+        <option value="anytime">Anytime</option>
+        <option value="before_sleep">Before sleep</option>
+      </select>
+    </div>
+    <div class="fm-row">
+      <label class="fm-label">Duration / note (optional)</label>
+      <input type="text" class="fm-input" id="tm-note" placeholder="e.g. 10 min">
+    </div>
+    <div class="fm-row">
+      <label class="fm-label">Color</label>
+      <div class="color-pick" id="colorPick"></div>
+    </div>
+    <div class="fm-btns">
+      <button class="fm-cancel" onclick="closeTaskModal()">Cancel</button>
+      <button class="fm-save" onclick="saveTask()">Save Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="conf-modal" id="confModal">
+  <div class="conf-card">
+    <div class="conf-title" id="confTitle">Confirm</div>
+    <div class="conf-sub" id="confSub"></div>
+    <div class="conf-btns">
+      <button class="conf-cancel" onclick="closeConf()">Cancel</button>
+      <button class="conf-ok" id="confOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><div class="toast-title" id="toast-title"></div><div id="toast-body"></div></div>
+
+<!-- APP -->
+<div class="app" id="appEl">
+  <div class="topbar">
+    <div class="logo"><div class="pulse"></div>COLD BOOT</div>
+    <div class="tbr">
+      <div class="date-chip" id="dateChip"></div>
+      <button class="ib" id="langBtn" onclick="toggleLang()">EN</button>
+      <button class="ib" id="themeBtn" onclick="toggleTheme()">☀</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="sc"><div class="sc-label" id="lbl-day">Boot day</div><div class="sc-val g" id="s-day">—</div><div class="sc-hint" id="lbl-since">since start</div></div>
+    <div class="sc"><div class="sc-label" id="lbl-done">Done today</div><div class="sc-val" id="s-done">0</div><div class="sc-hint" id="s-done-h"></div></div>
+    <div class="sc"><div class="sc-label" id="lbl-streak">Streak</div><div class="sc-val a" id="s-streak">0</div><div class="sc-hint" id="lbl-days">days</div></div>
+    <div class="sc"><div class="sc-label" id="lbl-ayahs">Quran ayahs</div><div class="sc-val b" id="s-ayahs">0</div><div class="sc-hint" id="lbl-of6236">of 6236</div></div>
+  </div>
+
+  <div class="prog">
+    <div class="prog-top"><span id="lbl-todayprog">today's progress</span><span id="progPct">0%</span></div>
+    <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+  </div>
+
+  <!-- TAB CONTENT -->
+  <div id="tab-tasks"></div>
+  <div id="tab-progress" style="display:none"></div>
+  <div id="tab-quran" style="display:none"></div>
+  <div id="tab-later" style="display:none"></div>
+  <div id="tab-settings" style="display:none"></div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bnav">
+    <button class="bnt active" onclick="showTab('tasks',this)"><div class="bnt-ico">☑</div><span id="bn-tasks">Tasks</span></button>
+    <button class="bnt" onclick="showTab('progress',this)"><div class="bnt-ico">📊</div><span id="bn-progress">Progress</span></button>
+    <button class="bnt" onclick="showTab('quran',this)"><div class="bnt-ico">📖</div><span id="bn-quran">Quran</span></button>
+    <button class="bnt" onclick="showTab('later',this)"><div class="bnt-ico">⏳</div><span id="bn-later">Later</span></button>
+    <button class="bnt" onclick="showTab('settings',this)"><div class="bnt-ico">⚙</div><span id="bn-settings">Settings</span></button>
+  </nav>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// DATA DEFINITIONS
+// ══════════════════════════════════════════════════════════
+const COLORS=['--green','--amber','--blue','--purple','--red','--pink','--cyan'];
+const COLORMAP={'--green':'#4ade80','--amber':'#fbbf24','--blue':'#60a5fa','--purple':'#a78bfa','--red':'#f87171','--pink':'#f472b6','--cyan':'#22d3ee'};
+
+const BUILTIN_TASKS=[
+  {id:'quran',en:'Quran recitation',ar:'تلاوة القرآن',freq:'daily',time:'morning',time_en:'After Fajr',time_ar:'بعد الفجر',color:'--green',note_en:'Min. 7 ayahs — tap to log count',note_ar:'7 آيات كحد أدنى — اضغط لتسجيل العدد',builtin:true,quranTask:true,min:7},
+  {id:'breathing',en:'Deep breathing (3 rounds)',ar:'تنفس عميق (3 جولات)',freq:'daily',time:'morning',time_en:'After waking + afternoon + before sleep',time_ar:'بعد الاستيقاظ + بعد الظهر + قبل النوم',color:'--cyan',note_en:'5 belly breaths per round',note_ar:'5 أنفاس في الجولة',builtin:true},
+  {id:'pfe',en:'PFE — 2 hrs focused',ar:'مشروع التخرج — ساعتان',freq:'daily',time:'afternoon',time_en:'Afternoon or evening',time_ar:'بعد الظهر أو المساء',color:'--blue',note_en:'Deadline: June 1–3 2026',note_ar:'الموعد: 1-3 يونيو 2026',builtin:true},
+  {id:'eat1',en:'Meal 1 — protein',ar:'وجبة 1 — بروتين',freq:'daily',time:'morning',time_en:'Morning or early afternoon',time_ar:'الصباح أو قبل الظهر',color:'--amber',note_en:'Include eggs or protein source',note_ar:'تضمن البيض أو مصدر بروتين',builtin:true},
+  {id:'eat2',en:'Meal 2 — protein',ar:'وجبة 2 — بروتين',freq:'daily',time:'evening',time_en:'Evening',time_ar:'المساء',color:'--amber',note_en:'Complete your daily protein',note_ar:'أكمل البروتين اليومي',builtin:true},
+  {id:'water',en:'Drink 2.5–3L water',ar:'شرب 2.5-3 لتر ماء',freq:'daily',time:'anytime',time_en:'Throughout the day',time_ar:'طوال اليوم',color:'--blue',note_en:'More in summer',note_ar:'أكثر في الصيف',builtin:true},
+  {id:'gym',en:'Gym session',ar:'جلسة الجيم',freq:'weekly',target:3,time:'evening',time_en:'Afternoon/evening · progressive overload',time_ar:'مساءً · زيادة تدريجية',color:'--green',note_en:'Min. 3x/week · Go heavier on ≥1 exercise',note_ar:'3 مرات/أسبوع كحد أدنى · أثقل في تمرين واحد',builtin:true},
+  {id:'hadith',en:'Memorize 1 hadith',ar:'حفظ حديث',freq:'weekly',target:1,time:'anytime',time_en:'Any day this week · 5–10 min',time_ar:'أي يوم هذا الأسبوع · 5-10 دقائق',color:'--purple',note_en:'Write it down to reinforce',note_ar:'اكتبه لتعزيز الحفظ',builtin:true},
+];
+
+const LATER_DEFS=[
+  {id:'memorpalace',en:'Memory Palace',ar:'قصر الذاكرة',phase:'Phase 1',time_en:'While studying Quran · 15–20 min',time_ar:'أثناء دراسة القرآن · 15-20 دقيقة',freq_en:'When studying',freq_ar:'عند الدراسة',color:'--purple'},
+  {id:'stretching',en:'Stretching',ar:'تمدد',phase:'Phase 1',time_en:'Morning or before sleep · 10 min',time_ar:'الصباح أو قبل النوم · 10 دقائق',freq_en:'Daily when motivated',freq_ar:'يومياً عند الرغبة',color:'--cyan'},
+  {id:'krita',en:'Digital art (Krita)',ar:'فن رقمي (كريتا)',phase:'Phase 1',time_en:'Anytime',time_ar:'متى',freq_en:'When motivated',freq_ar:'عند الرغبة',color:'--pink'},
+  {id:'blender',en:'Blender / Animation',ar:'بليندر / رسوم',phase:'Phase 1',time_en:'Evening · 30–60 min',time_ar:'المساء · 30-60 دقيقة',freq_en:'2–3x/week when motivated',freq_ar:'2-3 مرات/أسبوع',color:'--pink'},
+  {id:'fasting',en:'Fasting Mon/Thu',ar:'صيام الإثنين والخميس',phase:'Phase 2',time_en:'Full day · no intense gym',time_ar:'يوم كامل · لا جيم مكثف',freq_en:'2x/week',freq_ar:'مرتان/أسبوع',color:'--amber'},
+  {id:'handwriting',en:'Handwriting',ar:'تحسين الخط',phase:'Phase 2',time_en:'Morning · 10 min',time_ar:'الصباح · 10 دقائق',freq_en:'Daily',freq_ar:'يومياً',color:'--amber'},
+  {id:'calisthenics',en:'Calisthenics',ar:'كاليستينكس',phase:'Later',time_en:'Morning or evening · 30 min',time_ar:'الصباح أو المساء · 30 دقيقة',freq_en:'3x/week',freq_ar:'3 مرات/أسبوع',color:'--green'},
+  {id:'calligraphy',en:'Arabic calligraphy',ar:'الخط العربي',phase:'Later',time_en:'Anytime · 15 min',time_ar:'متى · 15 دقيقة',freq_en:'Daily',freq_ar:'يومياً',color:'--amber'},
+  {id:'lockpick',en:'Lockpicking',ar:'فتح الأقفال',phase:'Later',time_en:'Anytime',time_ar:'متى',freq_en:'When motivated',freq_ar:'عند الرغبة',color:'--red'},
+  {id:'pixelart',en:'Pixel art',ar:'فن البكسل',phase:'Later',time_en:'Anytime',time_ar:'متى',freq_en:'When motivated',freq_ar:'عند الرغبة',color:'--purple'},
+  {id:'langlearn',en:'Language (1 word/day)',ar:'تعلم لغة',phase:'Phase 3',time_en:'Morning · 2 min',time_ar:'الصباح · دقيقتان',freq_en:'Daily',freq_ar:'يومياً',color:'--blue'},
+  {id:'callsomeone',en:'Call someone',ar:'اتصل بشخص',phase:'Phase 3',time_en:'Evening · 10–20 min',time_ar:'المساء · 10-20 دقيقة',freq_en:'Every 2 weeks',freq_ar:'كل أسبوعين',color:'--cyan'},
+];
+
+const QURAN_MS=[
+  {n:'Al-Fatihah',na:'الفاتحة',a:7},{n:'Juz 1',na:'الجزء 1',a:148},
+  {n:'Al-Baqarah',na:'البقرة',a:286},{n:'Al-Imran',na:'آل عمران',a:572},
+  {n:'Juz 5',na:'الجزء 5',a:740},{n:"An-Nisa'",na:'النساء',a:858},
+  {n:'Al-Maidah',na:'المائدة',a:1000},{n:'Juz 10',na:'الجزء 10',a:1480},
+  {n:'Juz 15',na:'الجزء 15',a:2220},{n:'Half Quran',na:'نصف القرآن',a:3118},
+  {n:'Juz 20',na:'الجزء 20',a:2960},{n:'Juz 25',na:'الجزء 25',a:3700},
+  {n:'Juz 29',na:'الجزء 29',a:5891},{n:'Complete ✓',na:'ختم القرآن ✓',a:6236},
+];
+
+// ══════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════
+const SK='cb_v4';
+let ST={};
+let lang='en';
+let _calY=new Date().getFullYear(),_calM=new Date().getMonth(),_calSel=tk();
+let _qVal=7;
+let _editingTaskId=null;
+let _selectedColor='--green';
+let _confCb=null;
+let _notifSettings={posture:true,milestone:true,daily_reminder:true};
+
+function loadST(){
+  try{ST=JSON.parse(localStorage.getItem(SK)||'null')||{};}catch(e){ST={};}
+  if(!ST.startDate)ST.startDate=null;
+  if(!ST.name)ST.name='';
+  if(!ST.tasks)ST.tasks=[...BUILTIN_TASKS.map(t=>({...t,status:'active'}))];
+  if(!ST.checked)ST.checked={};
+  if(!ST.weekly)ST.weekly={};
+  if(!ST.monthly)ST.monthly={};
+  if(!ST.quranLog)ST.quranLog={};
+  if(!ST.streak)ST.streak=0;
+  if(!ST.lastStreakDate)ST.lastStreakDate=null;
+  if(!ST.notifSettings)ST.notifSettings={posture:true,milestone:true};
+  _notifSettings=ST.notifSettings;
+}
+function save(){localStorage.setItem(SK,JSON.stringify(ST));}
+
+function tk(d){return(d||new Date()).toISOString().split('T')[0];}
+function wk(d){const dt=d?new Date(d):new Date(),day=dt.getDay(),m=new Date(dt);m.setDate(dt.getDate()-((day+6)%7));return m.toISOString().split('T')[0];}
+function mk(d){const dt=d?new Date(d):new Date();return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`;}
+
+function activeTasks(){return ST.tasks.filter(t=>t.status==='active');}
+function activeDailyTasks(){return activeTasks().filter(t=>t.freq==='daily');}
+function activeWeeklyTasks(){return activeTasks().filter(t=>t.freq==='weekly');}
+function activeMonthlyTasks(){return activeTasks().filter(t=>t.freq==='monthly');}
+
+function getDayNum(){
+  if(!ST.startDate)return 0;
+  return Math.floor((new Date()-new Date(ST.startDate))/86400000)+1;
+}
+
+function getChecked(dateKey){return ST.checked[dateKey||tk()]||{};}
+
+function getDoneDaily(dateKey){
+  const ch=getChecked(dateKey);
+  return activeDailyTasks().filter(t=>ch[t.id]).length;
+}
+function getTotalDaily(){return activeDailyTasks().length;}
+
+function getQuranTotal(){
+  return Object.values(ST.quranLog||{}).reduce((a,b)=>a+(b||0),0);
+}
+
+function colorVar(cv){
+  const map={'--green':'var(--green)','--amber':'var(--amber)','--blue':'var(--blue)',
+    '--purple':'var(--purple)','--red':'var(--red)','--pink':'var(--pink)','--cyan':'var(--cyan)'};
+  return map[cv]||cv;
+}
+function colorDim(cv){
+  const map={'--green':'var(--green-d)','--amber':'var(--amber-d)','--blue':'var(--blue-d)',
+    '--purple':'var(--purple-d)','--red':'var(--red-d)','--pink':'var(--pink-d)','--cyan':'var(--cyan-d)'};
+  return map[cv]||'var(--bg3)';
+}
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+function initApp(){
+  const d=document.getElementById('sd').value;
+  if(!d){alert('Please select a start date');return;}
+  ST.startDate=d;
+  ST.name=document.getElementById('sn').value;
+  save();
+  document.getElementById('setupEl').style.display='none';
+  document.getElementById('appEl').style.display='flex';
+  sndOpen();
+  renderAll();
+  startTimers();
+}
+
+function renderAll(){
+  updateTopbar();
+  updateStats();
+  renderCurrentTab();
+  translateLabels();
+}
+
+function updateTopbar(){
+  const d=new Date();
+  document.getElementById('dateChip').textContent=d.toLocaleDateString(lang==='ar'?'ar-TN':'en-US',{weekday:'short',month:'short',day:'numeric'});
+  if(ST.startDate)document.getElementById('currentSD')?document.getElementById('currentSD').textContent=ST.startDate:null;
+}
+
+function updateStats(){
+  const day=getDayNum();
+  document.getElementById('s-day').textContent=day||'—';
+  const done=getDoneDaily();const total=getTotalDaily();
+  document.getElementById('s-done').textContent=done+'/'+total;
+  document.getElementById('s-done-h').textContent=(lang==='ar'?'من ':'of ')+total+(lang==='ar'?' مهمة':' tasks');
+  document.getElementById('s-streak').textContent=ST.streak||0;
+  document.getElementById('s-ayahs').textContent=getQuranTotal();
+  const pct=total>0?Math.round(done/total*100):0;
+  document.getElementById('progFill').style.width=pct+'%';
+  document.getElementById('progPct').textContent=pct+'%';
+  updateStreak();
+}
+
+function updateStreak(){
+  const today=tk();
+  const total=getTotalDaily();
+  if(total===0)return;
+  if(getDoneDaily(today)===total){
+    if(ST.lastStreakDate===today)return;
+    const yest=new Date();yest.setDate(yest.getDate()-1);
+    const yk=tk(yest);
+    ST.streak=ST.lastStreakDate===yk?(ST.streak||0)+1:1;
+    ST.lastStreakDate=today;save();
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// TAB SYSTEM
+// ══════════════════════════════════════════════════════════
+let _currentTab='tasks';
+function showTab(name,btnEl){
+  sndTab();
+  _currentTab=name;
+  ['tasks','progress','quran','later','settings'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display=t===name?'block':'none';
+  });
+  document.querySelectorAll('.bnt').forEach(b=>b.classList.remove('active'));
+  if(btnEl)btnEl.classList.add('active');
+  renderCurrentTab();
+}
+function renderCurrentTab(){
+  if(_currentTab==='tasks')renderTasksTab();
+  else if(_currentTab==='progress')renderProgressTab();
+  else if(_currentTab==='quran')renderQuranTab();
+  else if(_currentTab==='later')renderLaterTab();
+  else if(_currentTab==='settings')renderSettingsTab();
+}
+
+// ══════════════════════════════════════════════════════════
+// TASKS TAB
+// ══════════════════════════════════════════════════════════
+const TIME_SECTIONS=[
+  {key:'morning',en:'Morning',ar:'الصباح'},
+  {key:'afternoon',en:'Afternoon',ar:'بعد الظهر'},
+  {key:'evening',en:'Evening',ar:'المساء'},
+  {key:'anytime',en:'Anytime',ar:'في أي وقت'},
+  {key:'before_sleep',en:'Before sleep',ar:'قبل النوم'},
+];
+const WEEKLY_SECTION={en:'Weekly',ar:'أسبوعي'};
+const MONTHLY_SECTION={en:'Monthly',ar:'شهري'};
+
+function renderTasksTab(){
+  const el=document.getElementById('tab-tasks');
+  el.innerHTML='';
+
+  // Daily tasks grouped by time
+  const dailyActive=activeDailyTasks();
+  const ch=getChecked();
+
+  TIME_SECTIONS.forEach(sec=>{
+    const tasks=dailyActive.filter(t=>t.time===sec.key);
+    if(tasks.length===0)return;
+    el.appendChild(mkSH(lang==='ar'?sec.ar:sec.en));
+    const list=document.createElement('div');list.className='tlist';
+    tasks.forEach(t=>list.appendChild(mkTaskRow(t,ch,null)));
+    el.appendChild(list);
+  });
+
+  // Weekly tasks
+  const weeklyActive=activeWeeklyTasks();
+  if(weeklyActive.length>0){
+    const sh=mkSH(lang==='ar'?WEEKLY_SECTION.ar:WEEKLY_SECTION.en);
+    el.appendChild(sh);
+    const list=document.createElement('div');list.className='tlist';
+    weeklyActive.forEach(t=>{
+      const wdata=getWeeklyData(t.id);
+      const done=Object.values(wdata).filter(Boolean).length;
+      const met=done>=t.target;
+      const bonus=done>t.target?done-t.target:0;
+      const row=document.createElement('div');
+      row.className='tr';
+      row.style.cursor='pointer';
+      row.onclick=()=>{showTab('progress',document.querySelectorAll('.bnt')[1]);};
+      row.innerHTML=`
+        <div class="chk" style="${met?'background:'+colorVar(t.color||'--green')+';border-color:'+colorVar(t.color||'--green'):''}">
+          <span class="ci" style="${met?'opacity:1':''}">✓</span>
+        </div>
+        <div class="tb">
+          <div class="tn">${lang==='ar'&&t.ar?t.ar:t.en}</div>
+          <div class="tt">${lang==='ar'?t.time_ar||'':t.time_en||''}</div>
+        </div>
+        <span class="count-chip ${met?'met':''}" style="${met?'background:'+colorDim(t.color||'--green')+';color:'+colorVar(t.color||'--green'):''}">${done}/${t.target}x</span>
+        ${bonus>0?`<span class="bonus-chip">+${bonus}</span>`:''}
+      `;
+      if(t.status==='paused')row.classList.add('paused');
+      list.appendChild(row);
+    });
+    el.appendChild(list);
+  }
+
+  // Monthly tasks
+  const monthlyActive=activeMonthlyTasks();
+  if(monthlyActive.length>0){
+    el.appendChild(mkSH(lang==='ar'?MONTHLY_SECTION.ar:MONTHLY_SECTION.en));
+    const list=document.createElement('div');list.className='tlist';
+    monthlyActive.forEach(t=>{
+      const mdata=getMonthlyData(t.id);
+      const done=mdata.length;const met=done>=(t.target||1);
+      const row=document.createElement('div');
+      row.className='tr';row.style.cursor='pointer';
+      row.onclick=()=>{showTab('progress',document.querySelectorAll('.bnt')[1]);};
+      row.innerHTML=`
+        <div class="chk" style="${met?'background:'+colorVar(t.color||'--green')+';border-color:'+colorVar(t.color||'--green'):''}">
+          <span class="ci" style="${met?'opacity:1':''}">✓</span>
+        </div>
+        <div class="tb">
+          <div class="tn">${lang==='ar'&&t.ar?t.ar:t.en}</div>
+          <div class="tt">${lang==='ar'?t.time_ar||'':t.time_en||''}</div>
+        </div>
+        <span class="count-chip ${met?'met':''}">${done}/${t.target||1}x</span>
+      `;
+      list.appendChild(row);
+    });
+    el.appendChild(list);
+  }
+
+  // Add task button
+  const addWrap=document.createElement('div');
+  addWrap.style.cssText='margin-top:20px;display:flex;gap:8px';
+  addWrap.innerHTML=`
+    <button onclick="openTaskModal(null)" style="flex:1;background:var(--bg1);border:0.5px dashed var(--b);border-radius:var(--r3);padding:12px;color:var(--t2);font-size:13px;transition:var(--ease)" 
+    onmouseover="this.style.borderColor='var(--bh)';this.style.color='var(--t1)'" onmouseout="this.style.borderColor='var(--b)';this.style.color='var(--t2)'">
+      + ${lang==='ar'?'مهمة جديدة':'New task'}
+    </button>
+  `;
+  el.appendChild(addWrap);
+}
+
+function mkTaskRow(task,ch,dateKey){
+  const done=!!(ch||getChecked(dateKey))[task.id];
+  const row=document.createElement('div');
+  row.className='tr clickable'+(done?' done':'')+(task.status==='paused'?' paused':'');
+  const c=colorVar(task.color||'--green');
+  const cd=colorDim(task.color||'--green');
+
+  if(task.quranTask){
+    const todayAyahs=(ST.quranLog[dateKey||tk()])||0;
+    const metMin=todayAyahs>=task.min;
+    const partial=todayAyahs>0&&todayAyahs<task.min;
+    const bonus=todayAyahs>task.min?todayAyahs-task.min:0;
+    // Override done based on ayahs logged (any amount = checked)
+    const qDone=todayAyahs>0;
+    row.classList.toggle('done',qDone&&metMin);
+    row.onclick=()=>{
+      if(!dateKey){
+        if(qDone) openQUncheckOrEdit(task,todayAyahs);
+        else openQModal(task);
+      }
+    };
+    row.innerHTML=`
+      <div class="chk" style="${metMin?'background:'+c+';border-color:'+c:partial?'background:var(--amber-d);border-color:var(--amber)':''}">
+        <span class="ci" style="${metMin?'opacity:1':''}">✓</span>
+      </div>
+      <div class="tb">
+        <div class="tn">${lang==='ar'&&task.ar?task.ar:task.en}</div>
+        <div class="tt">${lang==='ar'?task.time_ar||'':task.time_en||''}</div>
+      </div>
+      ${qDone?`<span class="count-chip ${metMin?'met':''}" style="${metMin?'background:'+cd+';color:'+c:'background:var(--amber-d);color:var(--amber)'}">${todayAyahs}${metMin?'':'/7'}</span>`:''}
+      ${bonus>0?`<span class="bonus-chip">+${bonus}</span>`:''}
+    `;
+  } else {
+    row.onclick=()=>toggleDaily(task.id,dateKey,row);
+    row.innerHTML=`
+      <div class="chk" style="${done?'background:'+c+';border-color:'+c:''}">
+        <span class="ci" style="${done?'opacity:1':''}">✓</span>
+      </div>
+      <div class="tb">
+        <div class="tn">${lang==='ar'&&task.ar?task.ar:task.en}</div>
+        <div class="tt">${lang==='ar'?task.time_ar||task.time_en||'':task.time_en||''}</div>
+      </div>
+      <span class="badge" style="background:${cd};color:${c}">${getTimeLabel(task.time)}</span>
+    `;
+  }
+
+  // Long-press / right-click for task options
+  row.addEventListener('contextmenu',(e)=>{e.preventDefault();if(!task.builtin||task.builtin)showTaskOptions(task,e);});
+  return row;
+}
+
+function getTimeLabel(t){
+  const m={morning:{en:'AM',ar:'ص'},afternoon:{en:'PM',ar:'م'},evening:{en:'Eve',ar:'م'},anytime:{en:'Any',ar:'متى'},before_sleep:{en:'Night',ar:'ليل'}};
+  return lang==='ar'?(m[t]||{ar:'—'}).ar:(m[t]||{en:'—'}).en;
+}
+
+function toggleDaily(id,dateKey,rowEl){
+  const k=dateKey||tk();
+  if(!ST.checked[k])ST.checked[k]={};
+  const now=!ST.checked[k][id];
+  ST.checked[k][id]=now;
+  save();
+  if(now)sndCheck();else sndUncheck();
+  if(rowEl){rowEl.classList.toggle('done',now);}
+  updateStats();
+  if(!dateKey)renderTasksTab();
+  if(dateKey)renderCalDetail(_calSel);
+}
+
+// ══════════════════════════════════════════════════════════
+// QURAN MODAL
+// ══════════════════════════════════════════════════════════
+function openQModal(task){
+  sndOpen();
+  _qVal=ST.quranLog[tk()]||7;
+  document.getElementById('qModal').classList.add('open');
+  document.getElementById('qModalTitle').textContent=lang==='ar'?'كم آية اليوم؟':'How many ayahs today?';
+  renderQModal();
+}
+function renderQModal(){
+  const numEl=document.getElementById('stepNum');
+  numEl.textContent=_qVal;
+  numEl.style.color=_qVal===0?'var(--red)':_qVal<7?'var(--amber)':'var(--green)';
+  const chips=[0,7,14,21,28];
+  document.getElementById('qchips').innerHTML=chips.map(n=>
+    `<button class="qchip ${_qVal===n?'sel':''}" onclick="setQ(${n})" style="${n===0?'color:var(--red);border-color:rgba(248,113,113,.3)':''}">${n===0?(lang==='ar'?'تخطي':'skip'):n}</button>`
+  ).join('')+`<button class="qchip" onclick="manualQInput()" style="font-size:11px">${lang==='ar'?'يدوي':'manual'}</button>`;
+}
+function stepQ(d){_qVal=Math.max(0,_qVal+d);renderQModal();}
+function setQ(n){_qVal=n;renderQModal();}
+function manualQInput(){
+  const v=prompt(lang==='ar'?'أدخل عدد الآيات:':'Enter number of ayahs:',_qVal);
+  if(v!==null&&!isNaN(v)&&+v>=0){_qVal=+v;renderQModal();}
+}
+function confirmQ(){
+  const k=tk();
+  const prev=ST.quranLog[k]||0;
+  const prevTotal=getQuranTotal(); // before change
+  ST.quranLog[k]=_qVal;
+  if(!ST.checked[k])ST.checked[k]={};
+  ST.checked[k]['quran']=_qVal>0;
+  save();
+  if(_qVal>0)sndCheck();else sndUncheck();
+  // Check milestone using corrected totals
+  const newTotal=prevTotal-prev+_qVal;
+  QURAN_MS.forEach(m=>{if(newTotal>=m.a&&(prevTotal-prev)<m.a){sndMilestone();showToast('🎉 '+(lang==='ar'?'وصلت لـ':'Reached: ')+(lang==='ar'?m.na:m.n));}});
+  closeQModal();
+  updateStats();
+  renderTasksTab();
+  if(_currentTab==='quran')renderQuranTab();
+}
+
+function openQUncheckOrEdit(task,current){
+  // Show modal pre-filled with current value, allow setting to 0 to uncheck
+  sndOpen();
+  _qVal=current;
+  document.getElementById('qModal').classList.add('open');
+  document.getElementById('qModalTitle').textContent=lang==='ar'?'تعديل أو حذف؟':'Edit or remove?';
+  renderQModal();
+}
+function closeQModal(){sndClose();document.getElementById('qModal').classList.remove('open');}
+
+// ══════════════════════════════════════════════════════════
+// WEEKLY DATA
+// ══════════════════════════════════════════════════════════
+function getWeeklyData(taskId,weekKey_){
+  const w=weekKey_||wk();
+  if(!ST.weekly[w])ST.weekly[w]={};
+  return ST.weekly[w][taskId]||{};
+}
+function toggleWeekDay(taskId,dayIdx){
+  const w=wk();
+  if(!ST.weekly[w])ST.weekly[w]={};
+  if(!ST.weekly[w][taskId])ST.weekly[w][taskId]={};
+  const now=!ST.weekly[w][taskId][dayIdx];
+  ST.weekly[w][taskId][dayIdx]=now;
+  save();
+  if(now)sndWeekly();else sndUncheck();
+  renderProgressTab();
+  renderTasksTab();
+  updateStats();
+}
+function getMonthlyData(taskId,mKey_){
+  const m=mKey_||mk();
+  if(!ST.monthly[m])ST.monthly[m]={};
+  return Object.keys(ST.monthly[m][taskId]||{}).filter(k=>ST.monthly[m][taskId][k]);
+}
+
+// ══════════════════════════════════════════════════════════
+// PROGRESS TAB (History + Stats merged)
+// ══════════════════════════════════════════════════════════
+function renderProgressTab(){
+  const el=document.getElementById('tab-progress');
+  el.innerHTML='';
+
+  // ── Weekly tracker cards ──
+  el.appendChild(mkSH(lang==='ar'?'تتبع أسبوعي':'Weekly tracker'));
+  const weeklyActive=activeWeeklyTasks();
+  if(weeklyActive.length===0){
+    el.appendChild(Object.assign(document.createElement('div'),{className:'empty-hint',textContent:lang==='ar'?'لا توجد مهام أسبوعية نشطة':'No active weekly tasks'}));
+  }
+  const dn_en=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const dn_ar=['أح','إث','ثل','أر','خم','جم','سب'];
+  const todayDow=new Date().getDay();
+  weeklyActive.forEach(task=>{
+    const wdata=getWeeklyData(task.id);
+    const done=Object.values(wdata).filter(Boolean).length;
+    const met=done>=task.target;const bonus=done>task.target?done-task.target:0;
+    const card=document.createElement('div');card.className='wcard';
+    const dayBoxes=[0,1,2,3,4,5,6].map(i=>{
+      const isDone=!!wdata[i];const isToday=i===todayDow;
+      const isBonus=isDone&&done>task.target&&i>=task.target;
+      return `<div class="wday" onclick="toggleWeekDay('${task.id}',${i})">
+        <div class="wday-name">${lang==='ar'?dn_ar[i]:dn_en[i]}</div>
+        <div class="wday-cell ${isDone?(isBonus?'bonus-day':'done'):''} ${isToday?'today':''}"
+          style="${!isDone&&done>=task.target&&!isToday?'opacity:0.35':''}">
+          ${isDone?(isBonus?'+':'✓'):''}
+        </div>
+      </div>`;
+    }).join('');
+    const c=colorVar(task.color||'--green');
+    card.innerHTML=`
+      <div class="wcard-head">
+        <div>
+          <div class="wcard-title" style="color:${c}">${lang==='ar'&&task.ar?task.ar:task.en}</div>
+          <div class="wcard-sub">${lang==='ar'?task.time_ar||'':task.time_en||''}</div>
+        </div>
+        <div class="wcard-count ${met?'met':''} ${bonus>0?'bonus':''}">${done}/${task.target}x${bonus>0?' +'+bonus:''}</div>
+      </div>
+      <div class="wdays">${dayBoxes}</div>
+      ${task.note_en?`<div class="wcard-note">${lang==='ar'?task.note_ar||task.note_en:task.note_en}</div>`:''}
+    `;
+    el.appendChild(card);
+  });
+
+  // ── Heatmap ──
+  el.appendChild(mkSH(lang==='ar'?'خريطة الحضور':'Activity heatmap'));
+  renderHeatmapInto(el);
+
+  // ── Weekly bar charts ──
+  el.appendChild(mkSH(lang==='ar'?'أداء هذا الأسبوع':'This week'));
+  renderWeekBarsInto(el);
+
+  // ── Monthly grid ──
+  el.appendChild(mkSH(lang==='ar'?'هذا الشهر':'This month'));
+  renderMonthGridInto(el);
+
+  // ── Calendar ──
+  el.appendChild(mkSH(lang==='ar'?'السجل اليومي':'Daily log'));
+  renderCalendarInto(el);
+}
+
+function renderHeatmapInto(el){
+  const wrap=document.createElement('div');
+  wrap.className='progress-card';
+  const today=new Date();
+  const startDate=ST.startDate?new Date(ST.startDate):today;
+  const oneYearAgo=new Date(today);oneYearAgo.setFullYear(today.getFullYear()-1);
+  const start=startDate>oneYearAgo?startDate:oneYearAgo;
+  const totalD=getTotalDaily()||1;
+
+  // Build week columns
+  const gridWrap=document.createElement('div');gridWrap.className='heatmap-wrap';
+  const grid=document.createElement('div');grid.className='hm-grid';
+
+  let col=document.createElement('div');col.className='hm-col';
+  let dayCount=0;
+  const days=Math.floor((today-start)/86400000)+1;
+
+  for(let i=0;i<days;i++){
+    const d=new Date(start);d.setDate(start.getDate()+i);
+    const key=tk(d);
+    const done=getDoneDaily(key);
+    const pct=done/totalD;
+    const bg=pct>=1?'var(--green)':pct>=.5?'var(--amber)':pct>0?'rgba(251,191,36,0.25)':'var(--bg3)';
+    const cell=document.createElement('div');
+    cell.className='hm-cell';
+    cell.style.background=bg;
+    cell.title=key+': '+done+'/'+totalD;
+    col.appendChild(cell);
+    dayCount++;
+    if(dayCount%7===0){grid.appendChild(col);col=document.createElement('div');col.className='hm-col';dayCount=0;}
+  }
+  if(col.children.length)grid.appendChild(col);
+  gridWrap.appendChild(grid);
+  wrap.appendChild(gridWrap);
+
+  const legend=document.createElement('div');legend.className='hm-legend';
+  legend.innerHTML=`
+    <div class="hm-sq" style="background:var(--bg3)"></div><span>${lang==='ar'?'لا شيء':'none'}</span>
+    <div class="hm-sq" style="background:rgba(251,191,36,0.25)"></div><span>${lang==='ar'?'جزئي':'partial'}</span>
+    <div class="hm-sq" style="background:var(--amber)"></div><span>50%+</span>
+    <div class="hm-sq" style="background:var(--green)"></div><span>100%</span>
+  `;
+  wrap.appendChild(legend);
+  el.appendChild(wrap);
+}
+
+function renderWeekBarsInto(el){
+  const card=document.createElement('div');card.className='progress-card';
+  const today=new Date();const totalD=getTotalDaily()||1;
+  for(let i=6;i>=0;i--){
+    const d=new Date(today);d.setDate(today.getDate()-i);
+    const key=tk(d);
+    const done=getDoneDaily(key);
+    const pct=done/totalD;
+    const dn=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const dn_ar=['أح','إث','ثل','أر','خم','جم','سب'];
+    const label=lang==='ar'?dn_ar[d.getDay()]:dn[d.getDay()];
+    const isToday=key===tk();
+    const row=document.createElement('div');row.className='bar-row';
+    row.innerHTML=`
+      <div class="bar-label" style="${isToday?'color:var(--green);font-weight:600':''}">${label}${isToday?' ←':''}</div>
+      <div class="bar-track">
+        <div class="bar-fill target" style="width:${Math.min(pct,1)*100}%"></div>
+      </div>
+      <div class="bar-val">${done}/${totalD}</div>
+    `;
+    card.appendChild(row);
+  }
+  // Weekly tasks bar
+  activeWeeklyTasks().forEach(task=>{
+    const wdata=getWeeklyData(task.id);
+    const done=Object.values(wdata).filter(Boolean).length;
+    const pct=done/(task.target||1);
+    const row=document.createElement('div');row.className='bar-row';
+    row.style.marginTop='10px';
+    const c=colorVar(task.color||'--green');
+    row.innerHTML=`
+      <div class="bar-label" style="color:${c}">${(lang==='ar'&&task.ar?task.ar:task.en).substring(0,10)}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${Math.min(pct,1)*100}%;background:${c}"></div>
+        ${pct>1?`<div class="bar-fill" style="width:${(pct-1)*100}%;background:var(--amber);margin-top:-8px"></div>`:''}
+      </div>
+      <div class="bar-val" style="${pct>=1?'color:'+c:''}">${done}/${task.target}</div>
+    `;
+    card.appendChild(row);
+  });
+  el.appendChild(card);
+}
+
+function renderMonthGridInto(el){
+  const card=document.createElement('div');card.className='progress-card';
+  const today=new Date();
+  const year=today.getFullYear(),month=today.getMonth();
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  const totalD=getTotalDaily()||1;
+  const grid=document.createElement('div');grid.className='month-grid';
+  for(let d=1;d<=daysInMonth;d++){
+    const dateStr=`${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const done=getDoneDaily(dateStr);const pct=done/totalD;
+    const bg=pct>=1?'var(--green)':pct>=.5?'var(--amber)':pct>0?'rgba(251,191,36,0.2)':'var(--bg3)';
+    const cell=document.createElement('div');cell.className='mo-cell';
+    cell.style.background=bg;
+    cell.style.color=pct>=.5?'#000':'var(--t3)';
+    cell.textContent=d;
+    cell.onclick=()=>{_calSel=dateStr;renderProgressTab();};
+    if(dateStr===tk())cell.style.outline='1.5px solid var(--green)';
+    if(dateStr===_calSel)cell.style.outline='1.5px solid var(--blue)';
+    grid.appendChild(cell);
+  }
+  card.appendChild(grid);
+  el.appendChild(card);
+}
+
+function renderCalendarInto(el){
+  const nav=document.createElement('div');nav.className='cal-nav';
+  const months_en=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const months_ar=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  nav.innerHTML=`
+    <div class="cal-month">${(lang==='ar'?months_ar:months_en)[_calM]} ${_calY}</div>
+    <div class="cal-arrows">
+      <button class="cal-arrow" onclick="calPrev()">‹</button>
+      <button class="cal-arrow" onclick="calNow()">●</button>
+      <button class="cal-arrow" onclick="calNext()">›</button>
+    </div>
+  `;
+  el.appendChild(nav);
+
+  const grid=document.createElement('div');grid.className='cal-grid';
+  const dn_en=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const dn_ar=['أح','إث','ثل','أر','خم','جم','سب'];
+  (lang==='ar'?dn_ar:dn_en).forEach(d=>{
+    const h=document.createElement('div');h.className='cal-dname';h.textContent=d;grid.appendChild(h);
+  });
+  const firstDow=new Date(_calY,_calM,1).getDay();
+  const daysInM=new Date(_calY,_calM+1,0).getDate();
+  const today=tk();const totalD=getTotalDaily()||1;
+  for(let i=0;i<firstDow;i++){const e=document.createElement('div');e.className='cal-day empty';grid.appendChild(e);}
+  for(let d=1;d<=daysInM;d++){
+    const dateStr=`${_calY}-${String(_calM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isFut=new Date(dateStr)>new Date(today);
+    const isDone=getDoneDaily(dateStr);const pct=isDone/totalD;
+    const dotCol=pct>=1?'var(--green)':pct>=.5?'var(--amber)':pct>0?'rgba(251,191,36,.5)':'var(--bg4)';
+    const cell=document.createElement('div');
+    cell.className='cal-day'+(dateStr===today?' today':'')+(dateStr===_calSel?' sel':'')+(isFut?' future':'');
+    cell.innerHTML=`${d}<div class="cal-dot" style="background:${dotCol}"></div>`;
+    cell.onclick=()=>{_calSel=dateStr;renderProgressTab();};
+    grid.appendChild(cell);
+  }
+  el.appendChild(grid);
+
+  // Day detail
+  if(_calSel){
+    const detail=document.createElement('div');detail.className='day-detail';
+    const d=new Date(_calSel+'T00:00:00');
+    detail.innerHTML=`<div class="day-detail-title">${d.toLocaleDateString(lang==='ar'?'ar-TN':'en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}</div>`;
+    const list=document.createElement('div');list.className='tlist';
+    const ch=getChecked(_calSel);
+    // Daily tasks
+    activeDailyTasks().forEach(t=>{list.appendChild(mkTaskRow(t,ch,_calSel));});
+    // Weekly tasks for that week
+    const weekStr=wk(_calSel+'T00:00:00');
+    activeWeeklyTasks().forEach(task=>{
+      const wdata=getWeeklyData(task.id,weekStr);
+      const done=Object.values(wdata).filter(Boolean).length;
+      const met=done>=task.target;
+      const row=document.createElement('div');row.className='tr';
+      const c=colorVar(task.color||'--green');const cd=colorDim(task.color||'--green');
+      row.innerHTML=`
+        <div class="chk" style="${met?'background:'+c+';border-color:'+c:''}"><span class="ci" style="${met?'opacity:1':''}">✓</span></div>
+        <div class="tb"><div class="tn">${lang==='ar'&&task.ar?task.ar:task.en}</div><div class="tt">${lang==='ar'?'أسبوعي':'Weekly'} · ${done}/${task.target}</div></div>
+        <span class="count-chip ${met?'met':''}" style="${met?'background:'+cd+';color:'+c:''}">${done}/${task.target}</span>
+      `;
+      list.appendChild(row);
+    });
+    detail.appendChild(list);
+    el.appendChild(detail);
+  }
+}
+
+function calPrev(){_calM--;if(_calM<0){_calM=11;_calY--;}renderProgressTab();}
+function calNext(){_calM++;if(_calM>11){_calM=0;_calY++;}renderProgressTab();}
+function calNow(){_calY=new Date().getFullYear();_calM=new Date().getMonth();_calSel=tk();renderProgressTab();}
+function renderCalDetail(dateStr){_calSel=dateStr;renderProgressTab();}
+
+// ══════════════════════════════════════════════════════════
+// QURAN TAB
+// ══════════════════════════════════════════════════════════
+function renderQuranTab(){
+  const el=document.getElementById('tab-quran');el.innerHTML='';
+  const total=getQuranTotal();
+  const pct=(total/6236*100);
+  const startDate=ST.startDate?new Date(ST.startDate):new Date();
+
+  // Main card
+  const card=document.createElement('div');
+  card.className='progress-card';
+  card.style.background='var(--bg1)';
+  card.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+      <div>
+        <div style="font-size:16px;font-weight:700;color:var(--t0);margin-bottom:4px">${lang==='ar'?'متتبع القرآن':'Quran Tracker'}</div>
+        <div style="font-size:11px;color:var(--t2);font-family:var(--fm)">${lang==='ar'?'7 آيات/يوم · الإنهاء المتوقع: سبتمبر 2028':'7 ayahs/day min · Est. finish: Sep 2028'}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:36px;font-weight:700;font-family:var(--fm);color:var(--green);line-height:1">${total}</div>
+        <div style="font-size:10px;color:var(--t3);margin-top:3px">${lang==='ar'?'آية مقروءة':'ayahs read'}</div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--fm);color:var(--t3);margin-bottom:6px">
+      <span>${pct.toFixed(2)}%</span><span>6236 ${lang==='ar'?'إجمالاً':'total'}</span>
+    </div>
+    <div class="prog-track" style="height:6px;margin-bottom:16px">
+      <div class="prog-fill" style="width:${Math.min(pct,100)}%;height:6px"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+      <div style="background:var(--bg2);border-radius:var(--r3);padding:10px;text-align:center">
+        <div style="font-size:18px;font-weight:700;font-family:var(--fm);color:var(--blue)">${ST.quranLog[tk()]||0}</div>
+        <div style="font-size:10px;color:var(--t3)">${lang==='ar'?'اليوم':'today'}</div>
+      </div>
+      <div style="background:var(--bg2);border-radius:var(--r3);padding:10px;text-align:center">
+        <div style="font-size:18px;font-weight:700;font-family:var(--fm);color:var(--amber)">${getWeeklyQuranTotal()}</div>
+        <div style="font-size:10px;color:var(--t3)">${lang==='ar'?'هذا الأسبوع':'this week'}</div>
+      </div>
+      <div style="background:var(--bg2);border-radius:var(--r3);padding:10px;text-align:center">
+        <div style="font-size:18px;font-weight:700;font-family:var(--fm);color:var(--purple)">${Math.ceil((6236-total)/7)}</div>
+        <div style="font-size:10px;color:var(--t3)">${lang==='ar'?'يوم متبقٍ':'days left'}</div>
+      </div>
+    </div>
+  `;
+  el.appendChild(card);
+
+  // Quran bar chart (last 7 days)
+  el.appendChild(mkSH(lang==='ar'?'آخر 7 أيام':'Last 7 days'));
+  const barCard=document.createElement('div');barCard.className='progress-card';
+  const today=new Date();
+  for(let i=6;i>=0;i--){
+    const d=new Date(today);d.setDate(today.getDate()-i);
+    const key=tk(d);const val=ST.quranLog[key]||0;
+    const pct2=val/28;
+    const dn_en=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const dn_ar=['أح','إث','ثل','أر','خم','جم','سب'];
+    const label=lang==='ar'?dn_ar[d.getDay()]:dn_en[d.getDay()];
+    const isToday=key===tk();
+    const brow=document.createElement('div');brow.className='bar-row';
+    brow.innerHTML=`
+      <div class="bar-label" style="${isToday?'color:var(--green);font-weight:600':''}">${label}${isToday?' ←':''}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${Math.min(pct2,1)*100}%;background:${val>=7?'var(--green)':'var(--amber)'}"></div>
+        ${val>7?`<div class="bar-fill" style="position:absolute;top:0;left:0;width:${(val/28)*100}%;background:rgba(251,191,36,0.3);pointer-events:none"></div>`:''}
+      </div>
+      <div class="bar-val" style="${val>=7?'color:var(--green)':'color:var(--t2)'}">${val}</div>
+    `;
+    barCard.appendChild(brow);
+  }
+  el.appendChild(barCard);
+
+  // Milestones
+  el.appendChild(mkSH(lang==='ar'?'المعالم':'Milestones'));
+  const mList=document.createElement('div');
+  QURAN_MS.forEach(m=>{
+    const reached=total>=m.a;
+    const daysNeeded=Math.ceil(m.a/7);
+    const estDate=new Date(startDate.getTime()+daysNeeded*86400000);
+    const dateStr=estDate.toLocaleDateString(lang==='ar'?'ar-TN':'en-US',{month:'short',year:'numeric'});
+    const row=document.createElement('div');
+    row.className='tr';
+    row.style.marginBottom='3px';
+    row.style.cursor='default';
+    if(reached)row.style.borderColor='var(--ba)';
+    const c=reached?'var(--green)':'var(--bg5)';
+    row.innerHTML=`
+      <div style="width:8px;height:8px;border-radius:50%;background:${c};flex-shrink:0;margin:0 2px"></div>
+      <div class="tb"><div class="tn" style="${reached?'color:var(--green)':''}">${lang==='ar'?m.na:m.n}</div></div>
+      <div style="font-size:10px;font-family:var(--fm);color:var(--t3)">${lang==='ar'?'آية ':'a.'}${m.a}</div>
+      ${reached?`<div style="font-size:10px;color:var(--green);font-weight:700;margin-left:6px">✓</div>`
+        :`<div style="font-size:10px;font-family:var(--fm);color:var(--t3);margin-left:6px">~${lang==='ar'?'يوم ':'d'}${daysNeeded}·${dateStr}</div>`}
+    `;
+    mList.appendChild(row);
+  });
+  el.appendChild(mList);
+}
+
+function getWeeklyQuranTotal(){
+  const w=wk();const weekStart=new Date(w);
+  let tot=0;
+  for(let i=0;i<7;i++){
+    const d=new Date(weekStart);d.setDate(weekStart.getDate()+i);
+    tot+=(ST.quranLog[tk(d)]||0);
+  }
+  return tot;
+}
+
+// ══════════════════════════════════════════════════════════
+// LATER TAB
+// ══════════════════════════════════════════════════════════
+function renderLaterTab(){
+  const el=document.getElementById('tab-later');el.innerHTML='';
+
+  // Paused tasks
+  const paused=ST.tasks.filter(t=>t.status==='paused');
+  if(paused.length>0){
+    el.appendChild(mkSH(lang==='ar'?'متوقفة مؤقتاً':'Paused'));
+    paused.forEach(task=>{
+      el.appendChild(mkLaterRow(task,'paused'));
+    });
+  }
+
+  // Inactive (Later) tasks — built-in later defs not yet activated
+  const activeIds=ST.tasks.map(t=>t.id);
+  const notAdded=LATER_DEFS.filter(t=>!activeIds.includes(t.id));
+  const inactiveCustom=ST.tasks.filter(t=>t.status==='inactive');
+
+  el.appendChild(mkSH(lang==='ar'?'في الانتظار':'Waiting to activate'));
+  if(notAdded.length===0&&inactiveCustom.length===0){
+    el.appendChild(Object.assign(document.createElement('div'),{className:'empty-hint',textContent:lang==='ar'?'كل المهام مفعّلة ✓':'All tasks activated ✓'}));
+  }
+  notAdded.forEach(task=>{
+    el.appendChild(mkLaterRow(task,'later_def'));
+  });
+  inactiveCustom.forEach(task=>{
+    el.appendChild(mkLaterRow(task,'inactive'));
+  });
+}
+
+function mkLaterRow(task,mode){
+  const row=document.createElement('div');
+  row.className='tr';row.style.marginBottom='3px';
+  const c=colorVar(task.color||'--green');
+  const cd=colorDim(task.color||'--green');
+  let btns='';
+  if(mode==='paused'){
+    btns=`<button onclick="resumeTask('${task.id}')" style="font-size:11px;font-weight:600;padding:5px 10px;border-radius:var(--r2);border:0.5px solid var(--ba);background:var(--green-d);color:var(--green);font-family:var(--fn)">${lang==='ar'?'استئناف':'Resume'}</button>`;
+  } else if(mode==='later_def'){
+    btns=`<button onclick="activateLaterTask('${task.id}')" style="font-size:11px;font-weight:600;padding:5px 10px;border-radius:var(--r2);border:0.5px solid var(--ba);background:var(--green-d);color:var(--green);font-family:var(--fn)">${lang==='ar'?'تفعيل':'Activate'}</button>`;
+  } else if(mode==='inactive'){
+    btns=`<button onclick="setTaskStatus('${task.id}','active')" style="font-size:11px;font-weight:600;padding:5px 10px;border-radius:var(--r2);border:0.5px solid var(--ba);background:var(--green-d);color:var(--green);font-family:var(--fn)">${lang==='ar'?'تفعيل':'Activate'}</button>`;
+  }
+  row.innerHTML=`
+    <div style="width:8px;height:8px;border-radius:50%;background:${c};flex-shrink:0;margin:0 2px"></div>
+    <div class="tb">
+      <div class="tn">${lang==='ar'&&task.ar?task.ar:task.en}</div>
+      <div class="tt">${lang==='ar'?(task.time_ar||task.freq_ar||''):(task.time_en||task.freq_en||'')}${task.phase?' · '+task.phase:''}</div>
+    </div>
+    ${btns}
+  `;
+  return row;
+}
+
+function activateLaterTask(id){
+  sndActivate();
+  const def=LATER_DEFS.find(t=>t.id===id);
+  if(!def)return;
+  // Build a full task from the def
+  const task={
+    id:def.id,en:def.en,ar:def.ar,
+    freq:'daily',time:'anytime',
+    time_en:def.time_en,time_ar:def.time_ar,
+    color:def.color||'--green',
+    note_en:def.freq_en,note_ar:def.freq_ar,
+    status:'active',builtin:false
+  };
+  ST.tasks.push(task);save();
+  showToast(lang==='ar'?'تم التفعيل ✓':'Activated ✓');
+  renderLaterTab();renderTasksTab();
+}
+
+function setTaskStatus(id,status){
+  const t=ST.tasks.find(t=>t.id===id);
+  if(t){t.status=status;save();if(status==='active')sndActivate();else sndUncheck();}
+  renderAll();
+}
+function resumeTask(id){setTaskStatus(id,'active');}
+
+// ══════════════════════════════════════════════════════════
+// SETTINGS TAB
+// ══════════════════════════════════════════════════════════
+function renderSettingsTab(){
+  const el=document.getElementById('tab-settings');el.innerHTML='';
+
+  // General
+  el.appendChild(mkSH(lang==='ar'?'عام':'General'));
+  const gen=document.createElement('div');gen.className='s-section';
+  gen.innerHTML=`
+    <div class="s-row">
+      <div><div class="s-label">${lang==='ar'?'تاريخ بدء كولد بوت':'Cold Boot start date'}</div><div class="s-sub" id="currentSD">${ST.startDate||'—'}</div></div>
+      <button class="s-btn s-green" onclick="changeSD()">${lang==='ar'?'تغيير':'Change'}</button>
+    </div>
+    <div class="s-row">
+      <div><div class="s-label">${lang==='ar'?'الاسم':'Name'}</div><div class="s-sub">${ST.name||'—'}</div></div>
+      <button class="s-btn s-green" onclick="changeName()">${lang==='ar'?'تغيير':'Change'}</button>
+    </div>
+  `;
+  el.appendChild(gen);
+
+  // Notifications
+  el.appendChild(mkSH(lang==='ar'?'الإشعارات':'Notifications'));
+  const notifs=document.createElement('div');notifs.className='s-section';
+  const notifItems=[
+    {key:'posture',en:'Posture break (every 50 min)',ar:'استراحة وضعية (كل 50 دقيقة)'},
+    {key:'milestone',en:'Quran milestones',ar:'معالم القرآن'},
+  ];
+  notifItems.forEach(item=>{
+    const on=_notifSettings[item.key]!==false;
+    const row=document.createElement('div');row.className='s-row';
+    row.innerHTML=`
+      <div><div class="s-label">${lang==='ar'?item.ar:item.en}</div></div>
+      <button class="toggle ${on?'on':''}" id="notif-toggle-${item.key}" onclick="toggleNotif('${item.key}')"></button>
+    `;
+    notifs.appendChild(row);
+  });
+  el.appendChild(notifs);
+
+  // Manage tasks
+  el.appendChild(mkSH(lang==='ar'?'إدارة المهام':'Manage tasks'));
+  const taskMgr=document.createElement('div');taskMgr.className='s-section';
+  ST.tasks.forEach(task=>{
+    const row=document.createElement('div');row.className='s-row';
+    const c=colorVar(task.color||'--green');
+    const statusLabel={active:lang==='ar'?'نشط':'active',paused:lang==='ar'?'متوقف':'paused',inactive:lang==='ar'?'غير نشط':'inactive'}[task.status]||'active';
+    row.innerHTML=`
+      <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0">
+        <div style="width:8px;height:8px;border-radius:50%;background:${c};flex-shrink:0"></div>
+        <div style="min-width:0">
+          <div class="s-label" style="text-transform:none;letter-spacing:0;font-size:13px">${lang==='ar'&&task.ar?task.ar:task.en}</div>
+          <div class="s-sub">${task.freq} · ${statusLabel}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:5px;flex-shrink:0">
+        ${!task.builtin?`<button class="s-btn s-green" onclick="openTaskModal('${task.id}')" style="font-size:11px;padding:4px 8px">${lang==='ar'?'تعديل':'Edit'}</button>`:''}
+        ${task.status==='active'?`<button class="s-btn" style="font-size:11px;padding:4px 8px;background:var(--amber-d);color:var(--amber);border:0.5px solid rgba(251,191,36,.25)" onclick="setTaskStatus('${task.id}','paused')">${lang==='ar'?'إيقاف':'Pause'}</button>`:''}
+        ${task.status==='paused'?`<button class="s-btn s-green" style="font-size:11px;padding:4px 8px" onclick="setTaskStatus('${task.id}','active')">${lang==='ar'?'استئناف':'Resume'}</button>`:''}
+        ${!task.builtin&&task.status!=='active'?`<button class="s-btn s-red" style="font-size:11px;padding:4px 8px" onclick="deleteTask('${task.id}')">${lang==='ar'?'حذف':'Del'}</button>`:''}
+      </div>
+    `;
+    taskMgr.appendChild(row);
+  });
+  el.appendChild(taskMgr);
+
+  // Danger zone
+  el.appendChild(mkSH(lang==='ar'?'منطقة الخطر':'Danger zone'));
+  const danger=document.createElement('div');danger.className='s-section';
+  danger.innerHTML=`
+    <div class="s-row">
+      <div><div class="s-label">${lang==='ar'?'إعادة تعيين كل البيانات':'Reset all data'}</div><div class="s-sub">${lang==='ar'?'حذف كل التقدم والبدء من الصفر':'Delete all progress and start from zero'}</div></div>
+      <button class="s-btn s-red" onclick="confirmReset()">${lang==='ar'?'إعادة تعيين':'Reset'}</button>
+    </div>
+  `;
+  el.appendChild(danger);
+}
+
+function toggleNotif(key){
+  _notifSettings[key]=!(_notifSettings[key]!==false);
+  ST.notifSettings=_notifSettings;save();
+  const btn=document.getElementById('notif-toggle-'+key);
+  if(btn)btn.classList.toggle('on',_notifSettings[key]!==false);
+}
+function changeSD(){
+  const nd=prompt(lang==='ar'?'أدخل تاريخ البداية (YYYY-MM-DD):':'Enter new start date (YYYY-MM-DD):',ST.startDate);
+  if(nd&&/^\d{4}-\d{2}-\d{2}$/.test(nd)){ST.startDate=nd;save();renderAll();}
+}
+function changeName(){
+  const n=prompt(lang==='ar'?'أدخل اسمك:':'Enter your name:',ST.name);
+  if(n!==null){ST.name=n;save();renderSettingsTab();}
+}
+function deleteTask(id){
+  openConf(lang==='ar'?'حذف المهمة؟':'Delete task?',lang==='ar'?'لا يمكن التراجع عن هذا.':'This cannot be undone.',()=>{
+    ST.tasks=ST.tasks.filter(t=>t.id!==id);save();sndReset();renderAll();
+  });
+}
+function confirmReset(){
+  openConf(lang==='ar'?'إعادة تعيين كل البيانات؟':'Reset all data?',lang==='ar'?'سيتم حذف كل تقدمك نهائياً.':'All your progress will be permanently deleted.',()=>{
+    localStorage.removeItem(SK);sndReset();location.reload();
+  });
+}
+
+// ══════════════════════════════════════════════════════════
+// TASK MODAL (Add / Edit)
+// ══════════════════════════════════════════════════════════
+function openTaskModal(id){
+  sndOpen();
+  _editingTaskId=id;
+  const task=id?ST.tasks.find(t=>t.id===id):null;
+  document.getElementById('tmTitle').textContent=id?(lang==='ar'?'تعديل مهمة':'Edit Task'):(lang==='ar'?'مهمة جديدة':'New Task');
+  document.getElementById('tm-name-en').value=task?task.en:'';
+  document.getElementById('tm-name-ar').value=task?task.ar||'':'';
+  document.getElementById('tm-freq').value=task?task.freq:'daily';
+  document.getElementById('tm-target').value=task?task.target||'':'';
+  document.getElementById('tm-time').value=task?task.time:'anytime';
+  document.getElementById('tm-note').value=task?task.note_en||'':'';
+  _selectedColor=task?task.color||'--green':'--green';
+  onFreqChange();
+  renderColorPick();
+  document.getElementById('taskModal').classList.add('open');
+}
+function closeTaskModal(){sndClose();document.getElementById('taskModal').classList.remove('open');}
+function onFreqChange(){
+  const f=document.getElementById('tm-freq').value;
+  const show=f!=='daily';
+  document.getElementById('tm-target-row').style.display=show?'':'none';
+  document.getElementById('tm-target-label').textContent=f==='weekly'?(lang==='ar'?'الهدف الأسبوعي':'Target per week'):(lang==='ar'?'الهدف الشهري':'Target per month');
+}
+function renderColorPick(){
+  const cp=document.getElementById('colorPick');cp.innerHTML='';
+  COLORS.forEach(c=>{
+    const dot=document.createElement('div');dot.className='cp-dot'+(c===_selectedColor?' sel':'');
+    dot.style.background=colorVar(c);
+    dot.onclick=()=>{_selectedColor=c;renderColorPick();};
+    cp.appendChild(dot);
+  });
+}
+function saveTask(){
+  const en=document.getElementById('tm-name-en').value.trim();
+  if(!en){alert('Name is required');return;}
+  const freq=document.getElementById('tm-freq').value;
+  const target=parseInt(document.getElementById('tm-target').value)||1;
+  const task={
+    id:_editingTaskId||('custom_'+Date.now()),
+    en,ar:document.getElementById('tm-name-ar').value.trim(),
+    freq,target:freq!=='daily'?target:undefined,
+    time:document.getElementById('tm-time').value,
+    time_en:document.getElementById('tm-note').value.trim(),
+    time_ar:document.getElementById('tm-note').value.trim(),
+    color:_selectedColor,status:'active',builtin:false
+  };
+  if(_editingTaskId){
+    const idx=ST.tasks.findIndex(t=>t.id===_editingTaskId);
+    if(idx>=0){ST.tasks[idx]={...ST.tasks[idx],...task};}
+  } else {
+    ST.tasks.push(task);
+  }
+  save();sndActivate();closeTaskModal();renderAll();
+  showToast(lang==='ar'?'تم الحفظ ✓':'Saved ✓');
+}
+
+// Task options (right-click)
+function showTaskOptions(task,e){
+  // Simple: just open edit if not builtin, or show pause option
+  if(!task.builtin)openTaskModal(task.id);
+  else{
+    // For builtin tasks, just toggle pause
+    const status=task.status==='active'?'paused':'active';
+    setTaskStatus(task.id,status);
+    showToast(status==='paused'?(lang==='ar'?'تم الإيقاف':'Paused'):(lang==='ar'?'تم الاستئناف':'Resumed'));
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+// CONFIRM MODAL
+// ══════════════════════════════════════════════════════════
+function openConf(title,sub,cb){
+  document.getElementById('confTitle').textContent=title;
+  document.getElementById('confSub').textContent=sub;
+  _confCb=cb;
+  document.getElementById('confModal').classList.add('open');
+}
+function closeConf(){document.getElementById('confModal').classList.remove('open');_confCb=null;}
+document.getElementById('confOk').onclick=()=>{if(_confCb)_confCb();closeConf();};
+
+// ══════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════
+function mkSH(txt,actionTxt,actionFn){
+  const el=document.createElement('div');el.className='sh';
+  el.innerHTML=`<div class="sh-txt">${txt}</div><div class="sh-line"></div>`;
+  if(actionTxt){const btn=document.createElement('button');btn.className='sh-action';btn.textContent=actionTxt;btn.onclick=actionFn;el.appendChild(btn);}
+  return el;
+}
+
+function showToast(msg,title){
+  const el=document.getElementById('toast');
+  document.getElementById('toast-title').textContent=title||(lang==='ar'?'إشعار':'Notice');
+  document.getElementById('toast-body').textContent=msg;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),4000);
+}
+
+function toggleLang(){
+  lang=lang==='en'?'ar':'en';
+  document.getElementById('langBtn').textContent=lang==='en'?'EN':'ع';
+  document.documentElement.setAttribute('data-rtl',lang==='ar'?'1':'0');
+  document.body.style.direction=lang==='ar'?'rtl':'ltr';
+  sndTab();renderAll();
+}
+function toggleTheme(){
+  const c=document.documentElement.getAttribute('data-theme');
+  const n=c==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme',n);
+  document.getElementById('themeBtn').textContent=n==='dark'?'☀':'☾';
+  sndTab();
+}
+
+function translateLabels(){
+  const L={
+    'lbl-day':{en:'Boot day',ar:'يوم الإطلاق'},
+    'lbl-since':{en:'since start',ar:'منذ البداية'},
+    'lbl-done':{en:'Done today',ar:'أنجزت اليوم'},
+    'lbl-streak':{en:'Streak',ar:'التسلسل'},
+    'lbl-days':{en:'days',ar:'أيام'},
+    'lbl-ayahs':{en:'Quran ayahs',ar:'آيات القرآن'},
+    'lbl-of6236':{en:'of 6236',ar:'من 6236'},
+    'lbl-todayprog':{en:"today's progress",ar:'تقدم اليوم'},
+    'bn-tasks':{en:'Tasks',ar:'المهام'},
+    'bn-progress':{en:'Progress',ar:'التقدم'},
+    'bn-quran':{en:'Quran',ar:'القرآن'},
+    'bn-later':{en:'Later',ar:'لاحقاً'},
+    'bn-settings':{en:'Settings',ar:'الإعدادات'},
+  };
+  Object.entries(L).forEach(([id,v])=>{const e=document.getElementById(id);if(e)e.textContent=lang==='ar'?v.ar:v.en;});
+}
+
+// ══════════════════════════════════════════════════════════
+// TIMERS
+// ══════════════════════════════════════════════════════════
+function startTimers(){
+  setInterval(()=>{
+    if(_notifSettings.posture!==false){
+      sndNotif();
+      showToast(lang==='ar'?'قف لمدة دقيقتين واستطل.':'Stand up for 2 minutes and stretch.',lang==='ar'?'استراحة وضعية':'Posture break');
+    }
+  },50*60*1000);
+}
+
+// ══════════════════════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════════════════════
+loadST();
+window.onload=()=>{
+  if(ST.startDate){
+    document.getElementById('setupEl').style.display='none';
+    document.getElementById('appEl').style.display='flex';
+    renderAll();startTimers();
+  } else {
+    document.getElementById('sd').value=new Date().toISOString().split('T')[0];
+  }
+};
+</script>
+</body>
+</html>
